@@ -1,5 +1,7 @@
 # spatial-mcp-worker
 
+> **Product Hub:** [raymonddeoliveira.com/software](https://www.raymonddeoliveira.com/software#spatial-mcp-worker) · **Glama Hosted Connector:** [Open Connector](https://glama.ai/mcp/connectors/io.github.raydeoliveira/spatial-mcp-worker) · **Verified Server:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker) · **Unlock Metered Calls Free:** [Polar Pro Keys](https://polar.sh/raymond-de-oliveira) · **4-CLI Bundle ($49):** [Bundle Checkout](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74)
+
 Live endpoint: **`https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`** (Discovery card: [`/.well-known/mcp/server-card.json`](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json))
 
 Zero-dependency Cloudflare Workers **Streamable HTTP MCP** oracle (`2025-03-26`) exposing the pure-compute Spatial / 3D Display math from `edidsmith` and `glassweave` for any remote AI agent with per-call monetization (HTTP `402` x402 / Stripe MPP, Polar.sh Pro keys, or Bearer API keys).

@@ -4,6 +4,8 @@
 
 Live endpoint: **`https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`** (Discovery card: [`/.well-known/mcp/server-card.json`](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json))
 
+From your project directory, run `npx skills add raydeoliveira/spatial-mcp-worker` to install the [agent reference](SKILL.md) for display timing and link budgets. To run a calculation, connect your MCP client to the hosted endpoint above.
+
 Zero-dependency Cloudflare Workers **Streamable HTTP MCP** oracle (`2025-03-26`) exposing the pure-compute Spatial / 3D Display math from `edidsmith` and `glassweave` for any remote AI agent with per-call monetization (HTTP `402` x402 / Stripe MPP, Polar.sh Pro keys, or Bearer API keys).
 
 ## Architecture

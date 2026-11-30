@@ -1,30 +1,37 @@
 ---
 name: spatial-mcp-worker
-description: Remote Cloudflare Workers Streamable HTTP MCP oracle for Spatial 3D Display CVT-RB2 link-budgeting, EDID inspection/patching, quirk lookups, and lenticular shader optics with per-call x402/MPP, Polar Pro, and API-key metering.
+description: Remote Cloudflare Workers MCP server (Streamable HTTP 2025-03-26) for CVT RB v2 link budgets, EDID inspection and patching, quirk lookups and lenticular shader optics; metered tools are paid per call with x402, a Polar license key or an API key.
 ---
 
-# Spatial MCP Worker
+# Spatial MCP Worker 0.2.0
 
-Remote Streamable HTTP MCP server (`2025-03-26`) running on Cloudflare Workers.
+Stateless JSON-RPC 2.0 over Streamable HTTP (`2025-03-26`) on Cloudflare Workers. Pure computation: no hardware access.
 
 ## Endpoints
 
-- `GET /health` — Worker health and protocol version.
-- `GET /.well-known/mcp/server-card.json` — Machine-readable tool catalog and per-call pricing.
-- `POST /mcp` — Stateless JSON-RPC 2.0 Streamable HTTP MCP endpoint.
+- `GET /health` (HEAD too): status, version, protocol version; `configWarnings` lists ignored `PRICE_*` values.
+- `GET /.well-known/mcp/server-card.json` (HEAD too): tool catalog with prices in micro-dollars.
+- `POST /mcp`: one request, or a batch of up to 50. Other methods on `/mcp` get 405 with `Allow: POST, OPTIONS`.
 
 ## Tools
 
-| Tool | Tier | Price | Purpose |
+| Tool | Tier | Default price | Purpose |
 |---|---|---|---|
-| `spatial_list_quirks` | Free | \$0 | Query XREAL, VITURE, Rokid, RayNeo, Odyssey 3D, and OLED/projector quirk profiles |
-| `spatial_link_budget` | Free | \$0 | Solve VESA CVT-RB2 timing across 15 HDMI/DP/USB-C link standards with DSC 1.2 8 bpp floor |
-| `spatial_edid_inspect` | Metered | \$0.005/call | Decode base64/hex EDID 1.4/CTA-861/DisplayID binaries and match quirks |
-| `spatial_edid_patch` | Metered | \$0.01/call | Synthesize VESA-conformant Full-SBS 1080p60/120 or RGB 4:4:4 EDID + macOS plist |
-| `spatial_lenticular_optics` | Metered | \$0.005/call | Compute dynamic eye-tracked slanted-lenticular shader calibration uniforms |
+| `spatial_list_quirks` | Free | $0 | Quirk profiles for XREAL, VITURE, Rokid, RayNeo, Samsung Odyssey 3D, LG HDMI 3D |
+| `spatial_link_budget` | Free | $0 | CVT RB v2 timing (clock to 0.001 MHz by default, `precision: "khz10"` for the DTD unit) checked against 15 HDMI/DP/USB-C links, DSC 1.2 8 bpp floor |
+| `spatial_edid_inspect` | Metered | $0.005 per successful call | Decode a base64 or hex EDID 1.4 / CTA-861 EDID; DisplayID blocks are detected, not decoded |
+| `spatial_edid_patch` | Metered | $0.01 per successful call | Add a 3840x1080 Full-SBS timing at 60 or 120 Hz (`full-sbs-1080p`, `full-sbs-1080p-120`) or remove YCbCr advertising (`force-rgb444`); returns the EDID and a macOS override plist |
+| `spatial_lenticular_optics` | Metered | $0.005 per successful call | Slanted-lenticular shader uniforms from sheet LPI, slant and viewer position |
 
-## Authentication for Metered Tools
+## Calling rules for agents
 
-1. **Per-call HTTP 402 (x402 / Stripe MPP)**: Unpaid calls return HTTP `402` with `PAYMENT-REQUIRED` JSON and `WWW-Authenticate: Payment`. Retry with `PAYMENT-SIGNATURE`.
-2. **Polar.sh Pro Perpetual Key**: Pass `X-Polar-License-Key: <KEY>` (validated against Polar org `e00cbb5a-4317-4193-950c-10f7ec4dcd90`).
-3. **Bearer API Key**: Pass `Authorization: Bearer <TOKEN>` (verified via Web Crypto SHA-256 constant-time comparison).
+- Send only the arguments in the tool's `inputSchema`. Unknown names, wrong types and out-of-range values come back as
+  `result.isError: true` naming the argument. Such failures are answered before any payment step and cost nothing.
+- No credential on a metered tool: HTTP 402, JSON-RPC error `402`, `error.data.paymentChallenge`, and a base64
+  `PAYMENT-REQUIRED` header (x402 v2).
+- x402: resend the same request with `PAYMENT-SIGNATURE: <base64 x402 v2 payload>`. Success carries a
+  `PAYMENT-RESPONSE` receipt. A 402 with `error.data.settlement: "rejected"` means nothing was taken. HTTP 502 with
+  error `-32002` and `paymentMayHaveBeenTaken: true` means the settlement is unconfirmed: check the transfer before
+  paying again. x402 is refused inside a batch.
+- Polar: `X-Polar-License-Key: <key>`. API key: `Authorization: Bearer <key>`. Both work inside batches.
+- `WWW-Authenticate: Payment` on a 402 restates the x402 amount; Stripe MPP is not implemented.

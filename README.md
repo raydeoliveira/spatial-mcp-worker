@@ -59,3 +59,7 @@ Live endpoints: `GET /health`, `GET /.well-known/mcp/server-card.json`, `POST /m
 ## Repository contents
 
 This public repository contains the [agent reference](SKILL.md), the [MCP manifest](server.json), the [changelog](CHANGELOG.md), and service documentation. The Worker development source tree and test suite live in a private repository.
+
+## License
+
+Documentation, packaging manifests, Dockerfiles, and skill files in this public distribution repository are licensed under the [MIT License](LICENSE). Compiled release binaries, private source code, and hosted Pro/API services remain proprietary under [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).

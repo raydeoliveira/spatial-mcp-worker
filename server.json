@@ -4,7 +4,7 @@
   "title": "Spatial 3D Display Oracle (Cloudflare Workers MCP)",
   "description": "Cloudflare Workers Streamable HTTP MCP for CVT-RB2 budgets, EDID patching, and lenticular optics.",
   "version": "0.2.0",
-  "websiteUrl": "https://github.com/raydeoliveira/spatial-mcp-worker",
+  "websiteUrl": "https://www.raymonddeoliveira.com/software#spatial-mcp-worker",
   "repository": {
     "url": "https://github.com/raydeoliveira/spatial-mcp-worker",
     "source": "github"
@@ -23,6 +23,12 @@
         {
           "name": "Authorization",
           "description": "Optional 'Bearer <api-key>' for metered tools. A per-call x402 payment goes in the PAYMENT-SIGNATURE header instead.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "PAYMENT-SIGNATURE",
+          "description": "Optional x402 v2 Base64 payment payload header for per-call USDC settlement.",
           "isRequired": false,
           "isSecret": true
         }

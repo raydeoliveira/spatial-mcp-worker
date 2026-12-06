@@ -13,7 +13,7 @@
   "tools": [
     {
       "name": "spatial_list_quirks",
-      "description": "Look up EDID quirk profiles for XREAL, VITURE, Rokid and RayNeo glasses, the Samsung Odyssey 3D and LG HDMI 3D displays. Free tier.",
+      "description": "Look up EDID quirk profiles for XREAL, VITURE, Rokid and RayNeo glasses, the Samsung Odyssey 3D and LG HDMI 3D displays. Free tier. Next: check mode fit with spatial_link_budget or patch an EDID with spatial_edid_patch ($0.01).",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -33,12 +33,27 @@
             "type": "string",
             "description": "Case-insensitive text matched against id, model, vendor code, category and notes."
           }
-        }
+        },
+        "examples": [
+          {
+            "query": "xreal"
+          },
+          {
+            "vendor_hex": "3A4C"
+          }
+        ]
+      },
+      "annotations": {
+        "title": "3D Display Quirk Lookup",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       }
     },
     {
       "name": "spatial_link_budget",
-      "description": "Compute VESA CVT 1.2 reduced-blanking v2 timing and check it against 15 HDMI, DisplayPort and USB-C link rates, with a DSC 8 bpp floor. Free tier.",
+      "description": "Compute VESA CVT 1.2 reduced-blanking v2 timing and check it against 15 HDMI, DisplayPort and USB-C link rates, with a DSC 8 bpp floor. Free tier. Next: apply a fitting 3840x1080 preset via spatial_edid_patch ($0.01).",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -117,12 +132,27 @@
             "type": "boolean",
             "description": "Apply the CVT RB v2 1000/1001 video-optimized refresh factor."
           }
-        }
+        },
+        "examples": [
+          {
+            "width": 3840,
+            "height": 1080,
+            "refresh_hz": 60,
+            "link": "usbc-4lane-hbr3"
+          }
+        ]
+      },
+      "annotations": {
+        "title": "Display Link Budget Solver",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       }
     },
     {
       "name": "spatial_edid_inspect",
-      "description": "Decode an EDID base block and its CTA-861 extensions (detailed timings, HDMI 3D flag, HF-EEODB block count), verify checksums and match quirks. DisplayID extension blocks are detected, not decoded. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
+      "description": "Decode an EDID base block and its CTA-861 extensions (detailed timings, HDMI 3D flag, HF-EEODB block count), verify checksums and match quirks. DisplayID extension blocks are detected, not decoded. Next: pass edid to spatial_edid_patch ($0.01) to add 3D SBS timings or strip YCbCr. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -138,7 +168,19 @@
             "type": "boolean",
             "description": "Default true: reject bad block checksums or a block count that matches neither byte 126 nor an HF-EEODB."
           }
-        }
+        },
+        "examples": [
+          {
+            "edid": "AP///////wA6THQFAAAAAAAAAQSlNB0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjqAGHE4LUBYLEUACCIhAAAeAAAA/QAYeB6WHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAIE="
+          }
+        ]
+      },
+      "annotations": {
+        "title": "EDID & CTA-861 Inspector",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       }
     },
     {
@@ -188,12 +230,25 @@
           "dsc": {
             "type": "boolean"
           }
-        }
+        },
+        "examples": [
+          {
+            "edid": "AP///////wA6THQFAAAAAAAAAQSlNB0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjqAGHE4LUBYLEUACCIhAAAeAAAA/QAYeB6WHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAIE=",
+            "preset": "full-sbs-1080p"
+          }
+        ]
+      },
+      "annotations": {
+        "title": "EDID 3D & RGB-4:4:4 Patcher",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       }
     },
     {
       "name": "spatial_lenticular_optics",
-      "description": "Compute slanted-lenticular shader uniforms (horizontal lens pitch in pixels, phase, eye-tracked phase shift) from sheet LPI, slant and viewer position. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
+      "description": "Compute slanted-lenticular shader uniforms (horizontal lens pitch in pixels, phase, eye-tracked phase shift) from sheet LPI, slant and viewer position. Example: {\"display_width_px\":3840,\"display_height_px\":2160,\"pitch_lpi\":45.5,\"screen_width_inches\":23.5,\"slant_slope\":0.1667}. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -259,7 +314,23 @@
               "bgr"
             ]
           }
-        }
+        },
+        "examples": [
+          {
+            "display_width_px": 3840,
+            "display_height_px": 2160,
+            "pitch_lpi": 45.5,
+            "screen_width_inches": 23.5,
+            "slant_slope": 0.1667
+          }
+        ]
+      },
+      "annotations": {
+        "title": "Lenticular Shader Optics",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       }
     }
   ]

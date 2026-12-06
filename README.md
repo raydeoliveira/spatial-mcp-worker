@@ -1,12 +1,14 @@
-# Spatial MCP Worker
+# spatial-mcp-worker
 
-Check display link bandwidth, inspect or patch EDID data, and calculate lenticular shader uniforms over HTTPS (`Streamable HTTP MCP 2025-03-26`, version `0.2.0`).
+> **Product Hub:** [raymonddeoliveira.com/software#spatial-mcp-worker](https://www.raymonddeoliveira.com/software#spatial-mcp-worker) · **Buy Pro:** [Polar Checkout](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker) · **Registry:** [io.github.raydeoliveira/spatial-mcp-worker](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fspatial-mcp-worker/versions/latest) · **Claude Code:** `claude mcp add --transport http spatial-mcp https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`
 
-[Product Hub](https://www.raymonddeoliveira.com/software#spatial-mcp-worker) · [Glama Connector](https://glama.ai/mcp/connectors/io.github.raydeoliveira/spatial-mcp-worker) · [Glama Server](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fspatial-mcp-worker/versions/latest) · [Spatial 3D Bundle ($49)](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74)
+A Cloudflare Worker that serves five display-math tools to remote AI agents over MCP Streamable HTTP (protocol
+`2025-03-26`): VESA CVT RB v2 timing and link budgets, EDID decoding and patching for 3D glasses and displays, and
+slanted-lenticular shader uniforms. It only computes; it never touches hardware.
 
 ## Try a display link budget
 
-Connect an MCP client to `https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp` using Streamable HTTP, or use curl to check whether 3840 × 1080 at 60 Hz fits a four-lane HBR3 USB-C link (free, no credentials required):
+Connect an MCP client to `https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp` using Streamable HTTP, or use curl to check whether 3840 × 1080 at 60 Hz fits a four-lane HBR3 USB-C link.
 
 ```sh
 curl -fsS 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
@@ -14,7 +16,53 @@ curl -fsS 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spatial_link_budget","arguments":{"width":3840,"height":1080,"refresh_hz":60,"link":"usbc-4lane-hbr3"}}}'
 ```
 
-Measured `result.structuredContent` (shortened):
+`spatial_link_budget` and `spatial_list_quirks` are free and accept requests without credentials. EDID inspection and lenticular optics cost $0.005 per call. EDID patching costs $0.01 per call. A Polar Pro key that covers Spatial MCP also provides access to those three tools. [Live tool prices](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json)
+
+From your project directory, run `npx skills add raydeoliveira/spatial-mcp-worker` to install the [agent reference](SKILL.md) for display timing and link budgets. To run a calculation, connect your MCP client to the hosted endpoint above.
+
+## What it does / does not do
+
+| Does | Does not |
+|---|---|
+| CVT 1.2 RB v2 timing (V back porch 6, V sync 8, clock rounded down to 0.001 MHz) and a fit check against 15 HDMI, DisplayPort and USB-C link rates; DSC 1.2 at 3:1 with an 8 bpp floor; YCbCr 4:2:2 on HDMI costs 24 bits per pixel | Drive USB-HID glasses, DDC/CI monitors or GPUs: use the local `edidsmith`, `xrctl`, `depthpipe` and `glassweave` tools |
+| Decode EDID 1.4 base blocks and CTA-861 extensions: detailed timings, HDMI `3D_present`, HF-EEODB block count, quirk match | Decode DisplayID extension blocks: they are only detected (`hasDisplayID`) |
+| Patch an EDID: add a 3840x1080 Full-SBS detailed timing at 60 or 120 Hz and widen the 0xFD range limits to cover it, or remove YCbCr advertising (`force-rgb444`); returns the EDID and a macOS display-override plist | Write HDMI 3D frame-packing blocks (`hdmi-3d-framepack` exists only in the local `edidsmith` CLI) |
+| Lenticular uniforms: lens pitch along a pixel row = (ppi / LPI) * sqrt(1 + slope^2) | Claim results on physical hardware: every test uses hand-built EDID fixtures and stubbed services |
+
+## Tools
+
+| Tool | Default price | Purpose |
+|---|---|---|
+| `spatial_list_quirks` | free | EDID quirk profiles for XREAL, VITURE, Rokid, RayNeo, Samsung Odyssey 3D, LG HDMI 3D |
+| `spatial_link_budget` | free | CVT RB v2 timing plus link fit; `precision: "khz10"` gives the clock a detailed timing can store |
+| `spatial_edid_inspect` | $0.005 per successful call | Decode and checksum an EDID given as base64 or hex |
+| `spatial_edid_patch` | $0.01 per successful call | `full-sbs-1080p`, `full-sbs-1080p-120` or `force-rgb444` |
+| `spatial_lenticular_optics` | $0.005 per successful call | Pitch, phase and eye-tracked phase shift |
+
+Arguments are checked against each tool's advertised input schema; an unknown name, a wrong type or a value outside
+the stated enum or range is rejected by name. Prices come from `PRICE_*_USD_MICROS` (whole micro-dollars only; any
+other value keeps the default and appears under `configWarnings` in `GET /health`).
+
+## Paying for metered tools
+
+A metered call without credentials returns HTTP 402 with a base64 `PAYMENT-REQUIRED` challenge (and `WWW-Authenticate: Payment`) before validation. When credentials are present, bad arguments or invalid EDID inputs return `isError` without settlement. Otherwise one of these must verify:
+
+1. **x402 v2.** Without credentials the reply is HTTP 402 with a base64 `PAYMENT-REQUIRED` challenge (USDC on Base by
+   default). Retry with `PAYMENT-SIGNATURE` (or `X-PAYMENT`, or `Authorization: Payment <payload>`). The worker verifies
+   the payment, settles it, and only then returns the result with a `PAYMENT-RESPONSE` receipt. If the facilitator
+   rejects the settlement, the reply is 402 and the result is withheld; nothing was taken. If the settlement gets no
+   definite answer, the reply is HTTP 502 with JSON-RPC error `-32002` and `paymentMayHaveBeenTaken: true`: check the
+   transfer before paying again. x402 is not accepted inside a JSON-RPC batch.
+2. **Polar license key** in `X-Polar-License-Key`, validated against Polar organization
+   `e00cbb5a-4317-4193-950c-10f7ec4dcd90`. Set `POLAR_BENEFIT_ID` to accept only keys of given benefits.
+3. **API key** in `Authorization: Bearer <key>`, compared in constant time with the keys in the `API_KEYS_CSV` secret.
+
+A 402 also carries `WWW-Authenticate: Payment` with the same network, asset and amount. That header is a hint only:
+Stripe MPP credentials are not verified.
+
+## Example
+
+The [display link-budget request above](#try-a-display-link-budget) returned this `result.structuredContent` in a local test of version 0.2.0 (shortened).
 
 ```json
 {
@@ -22,44 +70,58 @@ Measured `result.structuredContent` (shortened):
   "rawRequiredGbps": 6.271,
   "bitsPerPixel": 24,
   "fits": true,
-  "timing": { "refreshHz": 60, "pixelClockKHz": 261307, "hBlank": 80, "vBlank": 31 },
+  "timing": { "refreshHz": 60, "pixelClockKHz": 261307, "hBlank": 80, "vBlank": 31, "hFrontPorch": 8, "hSyncWidth": 32, "vFrontPorch": 17, "vSyncWidth": 8 },
   "recommendation": "Fits usbc-4lane-hbr3 uncompressed (24.2% utilization)."
 }
 ```
 
-### Connect from Claude Code or install the agent skill
+`spatial_edid_inspect` on a valid EDID without credentials, with `X402_PAY_TO_ADDRESS` set, answers HTTP 402 with
+`WWW-Authenticate: Payment realm="spatial-mcp-worker", network="eip155:8453", asset="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", amount="5000"`.
+`GET /mcp` answers 405 with `Allow: POST, OPTIONS`.
+
+## Run the tests (development source tree)
+
+The public repository contains the [agent reference](SKILL.md), the [MCP manifest](server.json), and service documentation. The Worker tests and deployment commands require the development source tree. The hosted Worker runs version 0.2.0 with shared Cloudflare Secrets Store billing bindings.
 
 ```bash
-claude mcp add --transport http spatial-mcp-worker https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp
-npx skills add raydeoliveira/spatial-mcp-worker
+node --test tests/*.test.ts
 ```
 
-## Tools & Pricing
+54 tests and no dependencies to install. Measured on Node v25.9.0, which runs the TypeScript sources directly.
 
-| Tool | Tier | Price | Purpose |
-|---|---|---|---|
-| `spatial_list_quirks` | Free | `$0` | EDID quirk profiles for XREAL, VITURE, Rokid, RayNeo, Samsung Odyssey 3D, LG HDMI 3D |
-| `spatial_link_budget` | Free | `$0` | CVT 1.2 RB v2 timing + link fit across 15 HDMI/DP/USB-C rates with DSC 1.2 (8 bpp floor) |
-| `spatial_edid_inspect` | Metered | `$0.005`/call | Decode and checksum base64/hex EDID 1.4 + CTA-861 blocks and quirk matches |
-| `spatial_edid_patch` | Metered | `$0.01`/call | Synthesize `full-sbs-1080p`, `full-sbs-1080p-120`, or `force-rgb444` EDID + macOS override plist |
-| `spatial_lenticular_optics` | Metered | `$0.005`/call | Slanted-lenticular lens pitch, phase, and eye-tracked phase-shift uniforms |
+## Deploy from the development source tree (Cloudflare Workers)
 
-Metered calls compute and validate arguments first (`isError: true` never bills). Unlock metered tools via:
-- **x402 v2 (Base Mainnet USDC)**: send `PAYMENT-SIGNATURE` after receiving the HTTP `402` `PAYMENT-REQUIRED` challenge (`/verify` before delivery, `/settle` only on success).
-- **Polar Pro license key**: pass `X-Polar-License-Key` from any Spatial Pro product (`EdidSmith`, `xrctl`, `DepthPipe`, `GlassWeave`, `StereoWeave`, or the [$49 Spatial 3D Wedge Complete Bundle](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74)).
-- **Bearer API key**: pass `Authorization: Bearer <key>`.
+`wrangler.jsonc` binds `METER_KV` to an existing KV namespace and sets the public vars (Polar organization, x402
+network and asset, `PUBLIC_BASE_URL`). The secrets are set once; `wrangler deploy` is the `deploy` script in
+`package.json`:
 
-Live endpoints: `GET /health`, `GET /.well-known/mcp/server-card.json`, `POST /mcp` (stateless JSON-RPC 2.0, batches up to 50 messages; `GET /mcp` returns `405` with `Allow: POST, OPTIONS`).
+```bash
+wrangler secret put API_KEYS_CSV
+wrangler secret put X402_PAY_TO_ADDRESS
+wrangler secret put X402_FACILITATOR_URL    # e.g. https://facilitator.payai.network
+wrangler secret put CDP_API_KEY_ID          # optional: with CDP_API_KEY_SECRET, switches to the Coinbase CDP facilitator
+wrangler secret put CDP_API_KEY_SECRET
+wrangler deploy
+```
 
-## What It Does / Does Not Do
+`POLAR_BENEFIT_ID` (optional, comma-separated) can be set as a var or a secret.
 
-- **Does**: Pure-compute CVT-RB2 link-budgeting, EDID 1.4/CTA-861 binary inspection, VESA-conformant Full-SBS/RGB 4:4:4 EDID patching + macOS plist synthesis, quirk lookups, and slanted-lenticular shader calibration math over Streamable HTTP MCP.
-- **Does Not**: Touch local USB-HID glasses, DDC/CI displays, Metal/Vulkan GPUs, or CoreML ANE — install the local `edidsmith`, `xrctl`, `depthpipe`, `glassweave`, or `stereoweave` binaries for hardware execution.
+## Metering and KV use
 
-## Repository contents
+- Billed calls and settlements without a definite answer: one KV record each, `meter:<day>:<tool>:<uuid>`, kept 30 days.
+- Free tools, failed calls and refused settlements: counted in memory per isolate and written to
+  `meter:tally:<day>:<isolate>` at most every 10 minutes. Counts not yet written are lost when an isolate is evicted.
+- Each of these calls is also logged as `mcp_meter_event`. Calls refused with 402 for a missing or invalid credential
+  are not metered.
+- Polar answers: granted keys are cached 5 minutes (never past their expiry), rejected keys 60 seconds; outages are not
+  cached. A KV error is logged and never changes an access decision.
 
-This public repository contains the [agent reference](SKILL.md), the [MCP manifest](server.json), the [changelog](CHANGELOG.md), and service documentation. The Worker development source tree and test suite live in a private repository.
+## Architecture
+
+Ports and adapters: `src/index.ts` and `src/adapters/` call `src/core/`, which depends only on `src/ports/` and
+`src/domain/`. No runtime dependencies. The only state kept between requests is the unbilled-call tally above. Request
+bodies are capped at 256 KiB (HTTP 413). Changes are listed in `CHANGELOG.md`.
 
 ## License
 
-Documentation, packaging manifests, Dockerfiles, and skill files in this public distribution repository are licensed under the [MIT License](LICENSE). Compiled release binaries, private source code, and hosted Pro/API services remain proprietary under [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
+Proprietary, commercial edition; see `LICENSE`.

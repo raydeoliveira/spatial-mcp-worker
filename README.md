@@ -124,4 +124,4 @@ bodies are capped at 256 KiB (HTTP 413). Changes are listed in `CHANGELOG.md`.
 
 ## License
 
-Proprietary, commercial edition; see `LICENSE`.
+Proprietary, commercial edition. The commercial licence is `COMMERCIAL_LICENSE.md` in the public GitHub repository, where `LICENSE` is the MIT licence for the documentation, manifests and skill files.

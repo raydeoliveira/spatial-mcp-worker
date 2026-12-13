@@ -13,24 +13,37 @@
   "tools": [
     {
       "name": "spatial_list_quirks",
-      "description": "Look up EDID quirk profiles for XREAL, VITURE, Rokid and RayNeo glasses, the Samsung Odyssey 3D and LG HDMI 3D displays. Free tier. Next: check mode fit with spatial_link_budget or patch an EDID with spatial_edid_patch ($0.01).",
+      "description": "Read-only lookup of built-in EDID quirk profiles for XREAL, VITURE, Rokid and RayNeo glasses, Samsung Odyssey 3D and LG HDMI 3D displays. Free tier (no auth). Returns { count, quirks } (empty array when nothing matches; isError: true on invalid argument types/unknown keys). Next: check mode fit with spatial_link_budget or patch an EDID with spatial_edid_patch ($0.01).",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "vendor_hex": {
             "type": "string",
+            "examples": [
+              "3A4C"
+            ],
             "description": "EDID manufacturer id as 4 hex digits (bytes 8-9), e.g. 3A4C."
           },
           "product_hex": {
             "type": "string",
+            "examples": [
+              "0574"
+            ],
             "description": "EDID product code as 4 hex digits, e.g. 0574."
           },
           "quirk_id": {
-            "type": "string"
+            "type": "string",
+            "examples": [
+              "xreal-air-3840x1080"
+            ],
+            "description": "Exact built-in display quirk identifier to fetch."
           },
           "query": {
             "type": "string",
+            "examples": [
+              "xreal"
+            ],
             "description": "Case-insensitive text matched against id, model, vendor code, category and notes."
           }
         },
@@ -53,7 +66,7 @@
     },
     {
       "name": "spatial_link_budget",
-      "description": "Compute VESA CVT 1.2 reduced-blanking v2 timing and check it against 15 HDMI, DisplayPort and USB-C link rates, with a DSC 8 bpp floor. Free tier. Next: apply a fitting 3840x1080 preset via spatial_edid_patch ($0.01).",
+      "description": "Read-only pure calculation of VESA CVT 1.2 reduced-blanking v2 timing against 15 HDMI, DisplayPort and USB-C link standards with an optional DSC 8 bpp floor. Free tier (no auth). Returns pixelClockKHz, blanking, bandwidth Gbps, fits boolean and marginGbps (isError: true on out-of-range inputs). Next: apply a fitting 3840x1080 preset via spatial_edid_patch ($0.01).",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -66,17 +79,29 @@
           "width": {
             "type": "integer",
             "minimum": 320,
-            "maximum": 7680
+            "maximum": 7680,
+            "examples": [
+              3840
+            ],
+            "description": "Active horizontal resolution in pixels (320..7680)."
           },
           "height": {
             "type": "integer",
             "minimum": 240,
-            "maximum": 4320
+            "maximum": 4320,
+            "examples": [
+              1080
+            ],
+            "description": "Active vertical resolution in pixels (240..4320)."
           },
           "refresh_hz": {
             "type": "number",
             "minimum": 23,
-            "maximum": 360
+            "maximum": 360,
+            "examples": [
+              60
+            ],
+            "description": "Target frame refresh rate in Hz (23..360)."
           },
           "bpc": {
             "type": "integer",
@@ -86,7 +111,11 @@
               10,
               12
             ],
-            "description": "Bits per component (default 8). HDMI links carry at least 8."
+            "default": 8,
+            "examples": [
+              8
+            ],
+            "description": "Bits per color component (default 8). HDMI links carry at least 8."
           },
           "chroma": {
             "type": "string",
@@ -94,7 +123,12 @@
               "rgb444",
               "ycbcr422",
               "ycbcr420"
-            ]
+            ],
+            "default": "rgb444",
+            "examples": [
+              "rgb444"
+            ],
+            "description": "Chroma subsampling format (default rgb444)."
           },
           "link": {
             "type": "string",
@@ -115,10 +149,19 @@
               "usbc-2lane-hbr3",
               "usbc-4lane-hbr3"
             ],
-            "description": "Default usbc-4lane-hbr3."
+            "default": "usbc-4lane-hbr3",
+            "examples": [
+              "usbc-4lane-hbr3"
+            ],
+            "description": "Target display interface standard to check against (default usbc-4lane-hbr3)."
           },
           "dsc": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": false,
+            "examples": [
+              false
+            ],
+            "description": "Evaluate compressed 8 bpp Display Stream Compression floor when true (default false)."
           },
           "precision": {
             "type": "string",
@@ -126,11 +169,19 @@
               "khz1",
               "khz10"
             ],
-            "description": "khz1 (default): CVT RB v2 clock step. khz10: floored to the 10 kHz unit of an EDID DTD."
+            "default": "khz1",
+            "examples": [
+              "khz1"
+            ],
+            "description": "Clock rounding precision: khz1 (default) for CVT RB v2 step, khz10 for EDID DTD 10 kHz step."
           },
           "ntsc": {
             "type": "boolean",
-            "description": "Apply the CVT RB v2 1000/1001 video-optimized refresh factor."
+            "default": false,
+            "examples": [
+              false
+            ],
+            "description": "Apply the CVT RB v2 1000/1001 video-optimized refresh factor when true (default false)."
           }
         },
         "examples": [
@@ -152,7 +203,7 @@
     },
     {
       "name": "spatial_edid_inspect",
-      "description": "Decode an EDID base block and its CTA-861 extensions (detailed timings, HDMI 3D flag, HF-EEODB block count), verify checksums and match quirks. DisplayID extension blocks are detected, not decoded. Next: pass edid to spatial_edid_patch ($0.01) to add 3D SBS timings or strip YCbCr. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
+      "description": "Read-only decode of an EDID base block and CTA-861 extensions (detailed timings, HDMI 3D flag, HF-EEODB block count), checksum verification and quirk matching. DisplayID blocks are detected, not decoded. Returns HTTP 402 if unauthenticated; isError: true on invalid EDID bytes or bad checksums (errors never settle/charge). Next: pass edid to spatial_edid_patch ($0.01). Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -162,10 +213,17 @@
         "properties": {
           "edid": {
             "type": "string",
+            "examples": [
+              "AP///////wA6THQFAAAAAAAAAQSlNB0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjqAGHE4LUBYLEUACCIhAAAeAAAA/QAYeB6WHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAIE="
+            ],
             "description": "Base64 or hex EDID: 128-byte blocks, base block first."
           },
           "strict_checksum": {
             "type": "boolean",
+            "default": true,
+            "examples": [
+              true
+            ],
             "description": "Default true: reject bad block checksums or a block count that matches neither byte 126 nor an HF-EEODB."
           }
         },
@@ -185,7 +243,7 @@
     },
     {
       "name": "spatial_edid_patch",
-      "description": "Return a checksum-valid EDID with a 3840x1080 Full-SBS detailed timing at 60 or 120 Hz added, or with YCbCr advertising removed, plus a macOS display-override plist. Metered: $0.01 per successful call (x402), or a Polar license key or API key.",
+      "description": "Pure in-memory EDID synthesis (writes nothing to disk or hardware) returning checksum-valid patched base64/hex EDID bytes plus a macOS display-override plist for Full-SBS 3840x1080 (60/120 Hz) or RGB 4:4:4. Returns HTTP 402 if unauthenticated; isError: true if the mode exceeds the link or preset='hdmi-3d-framepack' (edidsmith CLI only), never charging on error. Metered: $0.01 per successful call (x402), or a Polar license key or API key.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -196,6 +254,9 @@
         "properties": {
           "edid": {
             "type": "string",
+            "examples": [
+              "AP///////wA6THQFAAAAAAAAAQSlNB0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjqAGHE4LUBYLEUACCIhAAAeAAAA/QAYeB6WHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAIE="
+            ],
             "description": "Base64 or hex EDID with valid checksums."
           },
           "preset": {
@@ -204,7 +265,11 @@
               "full-sbs-1080p",
               "full-sbs-1080p-120",
               "force-rgb444"
-            ]
+            ],
+            "examples": [
+              "full-sbs-1080p"
+            ],
+            "description": "Patch preset to synthesize: full-sbs-1080p (60 Hz), full-sbs-1080p-120 (120 Hz), or force-rgb444."
           },
           "link": {
             "type": "string",
@@ -225,10 +290,19 @@
               "usbc-2lane-hbr3",
               "usbc-4lane-hbr3"
             ],
-            "description": "Link the Full-SBS mode must fit (default usbc-4lane-hbr3)."
+            "default": "usbc-4lane-hbr3",
+            "examples": [
+              "usbc-4lane-hbr3"
+            ],
+            "description": "Link standard the Full-SBS mode must fit (default usbc-4lane-hbr3)."
           },
           "dsc": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": false,
+            "examples": [
+              false
+            ],
+            "description": "Permit 8 bpp DSC compression when checking link fit (default false)."
           }
         },
         "examples": [
@@ -248,7 +322,7 @@
     },
     {
       "name": "spatial_lenticular_optics",
-      "description": "Compute slanted-lenticular shader uniforms (horizontal lens pitch in pixels, phase, eye-tracked phase shift) from sheet LPI, slant and viewer position. Example: {\"display_width_px\":3840,\"display_height_px\":2160,\"pitch_lpi\":45.5,\"screen_width_inches\":23.5,\"slant_slope\":0.1667}. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
+      "description": "Read-only slanted-lenticular shader uniform solver returning pitchPixels, phaseOffset, eyeShift and subpixel offsets from sheet LPI, slant and viewer geometry. Returns HTTP 402 if unauthenticated; isError: true on out-of-range geometry, never charging on error. Metered: $0.005 per successful call (x402), or a Polar license key or API key.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -263,56 +337,99 @@
           "display_width_px": {
             "type": "number",
             "minimum": 640,
-            "maximum": 32768
+            "maximum": 32768,
+            "examples": [
+              3840
+            ],
+            "description": "Panel horizontal pixel width (640..32768)."
           },
           "display_height_px": {
             "type": "number",
             "minimum": 360,
-            "maximum": 32768
+            "maximum": 32768,
+            "examples": [
+              2160
+            ],
+            "description": "Panel vertical pixel height (360..32768)."
           },
           "pitch_lpi": {
             "type": "number",
             "minimum": 0.1,
             "maximum": 10000,
+            "examples": [
+              45.5
+            ],
             "description": "Lenses per inch measured across the lenses (the sheet's rated LPI)."
           },
           "screen_width_inches": {
             "type": "number",
             "minimum": 0.5,
-            "maximum": 2000
+            "maximum": 2000,
+            "examples": [
+              23.5
+            ],
+            "description": "Physical active screen width in inches (0.5..2000)."
           },
           "slant_slope": {
             "type": "number",
             "minimum": -10,
             "maximum": 10,
+            "examples": [
+              0.1667
+            ],
             "description": "Tangent of the lens angle from vertical: pixels of horizontal shift per pixel row."
           },
           "center_phase": {
             "type": "number",
             "minimum": -1000000,
-            "maximum": 1000000
+            "maximum": 1000000,
+            "default": 0,
+            "examples": [
+              0
+            ],
+            "description": "Initial phase offset at screen center in cycles (default 0)."
           },
           "eye_x_normalized": {
             "type": "number",
             "minimum": -1,
-            "maximum": 1
+            "maximum": 1,
+            "default": 0,
+            "examples": [
+              0
+            ],
+            "description": "Normalized horizontal viewer offset [-1..1] for eye-tracked phase shift (default 0)."
           },
           "eye_z_mm": {
             "type": "number",
             "exclusiveMinimum": 50,
-            "maximum": 100000
+            "maximum": 100000,
+            "default": 600,
+            "examples": [
+              600
+            ],
+            "description": "Actual viewer distance from panel in mm (> 50, default 600)."
           },
           "nominal_viewing_distance_mm": {
             "type": "number",
             "exclusiveMinimum": 50,
-            "maximum": 100000
+            "maximum": 100000,
+            "default": 600,
+            "examples": [
+              600
+            ],
+            "description": "Design viewing distance of the lenticular sheet in mm (> 50, default 600)."
           },
           "subpixel_order": {
             "type": "string",
             "enum": [
               "rgb",
               "bgr"
-            ]
+            ],
+            "default": "rgb",
+            "examples": [
+              "rgb"
+            ],
+            "description": "Panel subpixel layout order: rgb (default) or bgr."
           }
         },
         "examples": [

@@ -7,6 +7,18 @@ description: Remote Cloudflare Workers MCP server (Streamable HTTP 2025-03-26) f
 
 Stateless JSON-RPC 2.0 over Streamable HTTP (`2025-03-26`) on Cloudflare Workers. Pure computation: no hardware access.
 
+## Connect & Quick Start
+
+- **Hosted endpoint**: `https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`
+- **Live Browser Workbench**: `https://www.raymonddeoliveira.com/software#workbench`
+- **Claude Code**: `claude mcp add --transport http spatial-mcp https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`
+- **Free 1-shot check (`spatial_link_budget`, no auth)**:
+  ```sh
+  curl -fsS 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
+    -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+    --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spatial_link_budget","arguments":{"width":3840,"height":1080,"refresh_hz":60,"link":"usbc-4lane-hbr3"}}}'
+  ```
+
 ## Endpoints
 
 - `GET /health` (HEAD too): status, version, protocol version; `configWarnings` lists ignored `PRICE_*` values.

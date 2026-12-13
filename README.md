@@ -1,6 +1,8 @@
 # spatial-mcp-worker
 
-> **Product Hub:** [raymonddeoliveira.com/software#spatial-mcp-worker](https://www.raymonddeoliveira.com/software#spatial-mcp-worker) · **Buy Pro:** [Polar Checkout](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker) · **Registry:** [io.github.raydeoliveira/spatial-mcp-worker](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fspatial-mcp-worker/versions/latest) · **Claude Code:** `claude mcp add --transport http spatial-mcp https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`
+[![raydeoliveira/spatial-mcp-worker MCP server](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker/badges/score.svg)](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker)
+
+> **Try Live:** [Browser Workbench](https://www.raymonddeoliveira.com/software#workbench) · **Product Hub:** [raymonddeoliveira.com/software#spatial-mcp-worker](https://www.raymonddeoliveira.com/software#spatial-mcp-worker) · **Buy Pro:** [Polar Checkout](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker) · **Registry:** [io.github.raydeoliveira/spatial-mcp-worker](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fspatial-mcp-worker/versions/latest) · **Claude Code:** `claude mcp add --transport http spatial-mcp https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp` · **Skill:** `npx skills add raydeoliveira/spatial-mcp-worker`
 
 A Cloudflare Worker that serves five display-math tools to remote AI agents over MCP Streamable HTTP (protocol
 `2025-03-26`): VESA CVT RB v2 timing and link budgets, EDID decoding and patching for 3D glasses and displays, and
@@ -16,7 +18,7 @@ curl -fsS 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spatial_link_budget","arguments":{"width":3840,"height":1080,"refresh_hz":60,"link":"usbc-4lane-hbr3"}}}'
 ```
 
-`spatial_link_budget` and `spatial_list_quirks` are free and accept requests without credentials. EDID inspection and lenticular optics cost $0.005 per call. EDID patching costs $0.01 per call. A Polar Pro key that covers Spatial MCP also provides access to those three tools. [Live tool prices](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json)
+`spatial_link_budget` and `spatial_list_quirks` are free and accept requests without credentials (you can also run them directly in the [browser workbench](https://www.raymonddeoliveira.com/software#workbench)). EDID inspection and lenticular optics cost $0.005 per call. EDID patching costs $0.01 per call. A Polar Pro key that covers Spatial MCP also provides access to those three tools. [Live tool prices](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json). To keep the example handy, star [spatial-mcp-worker on GitHub](https://github.com/raydeoliveira/spatial-mcp-worker).
 
 From your project directory, run `npx skills add raydeoliveira/spatial-mcp-worker` to install the [agent reference](SKILL.md) for display timing and link budgets. To run a calculation, connect your MCP client to the hosted endpoint above.
 

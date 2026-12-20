@@ -1,24 +1,42 @@
 # spatial-mcp-worker
 
+Check whether a display mode fits an HDMI, DisplayPort or USB-C link. The five hosted MCP tools also decode and patch EDID files and calculate lenticular shader settings. They never change your display or write to hardware.
+
 [![raydeoliveira/spatial-mcp-worker MCP server](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker/badges/score.svg)](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker)
-
-> **Try Live:** [Browser Workbench](https://www.raymonddeoliveira.com/software#workbench) · **Product Hub:** [raymonddeoliveira.com/software#spatial-mcp-worker](https://www.raymonddeoliveira.com/software#spatial-mcp-worker) · **Buy Pro:** [Polar Checkout](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74) · **Verified MCP:** [Glama](https://glama.ai/mcp/servers/raydeoliveira/spatial-mcp-worker) · **Registry:** [io.github.raydeoliveira/spatial-mcp-worker](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fspatial-mcp-worker/versions/latest) · **Claude Code:** `claude mcp add --transport http spatial-mcp https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp` · **Skill:** `npx skills add raydeoliveira/spatial-mcp-worker`
-
-A Cloudflare Worker that serves five display-math tools to remote AI agents over MCP Streamable HTTP (protocol
-`2025-03-26`): VESA CVT RB v2 timing and link budgets, EDID decoding and patching for 3D glasses and displays, and
-slanted-lenticular shader uniforms. It only computes; it never touches hardware.
 
 ## Try a display link budget
 
-Connect an MCP client to `https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp` using Streamable HTTP, or use curl to check whether 3840 × 1080 at 60 Hz fits a four-lane HBR3 USB-C link.
+[Try the 120 Hz example](https://www.raymonddeoliveira.com/software#example=sp-overflow-120), then change the refresh rate to 60 Hz. Both calculations are free. **Copy example link** shares the original 120 Hz settings.
+
+Open the [Spatial example](https://www.raymonddeoliveira.com/software#spatial-example), expand **Connect MCP, run sample, or view specs**, then select **Calculate link budget**. At 3840 × 1080 and 60 Hz, the signal uses 6.271 Gbps of a four-lane HBR3 USB-C link’s 25.92 Gbps.
+
+You can also run this free check with curl. No key is required.
 
 ```sh
-curl -fsS 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
+curl -q -fsS --max-time 15 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spatial_link_budget","arguments":{"width":3840,"height":1080,"refresh_hz":60,"link":"usbc-4lane-hbr3"}}}'
 ```
 
-`spatial_link_budget` and `spatial_list_quirks` are free and accept requests without credentials (you can also run them directly in the [browser workbench](https://www.raymonddeoliveira.com/software#workbench)). EDID inspection and lenticular optics cost $0.005 per call. EDID patching costs $0.01 per call. A Polar Pro key that covers Spatial MCP also provides access to those three tools. [Live tool prices](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json). To keep the example handy, star [spatial-mcp-worker on GitHub](https://github.com/raydeoliveira/spatial-mcp-worker).
+Look for `fits: true` and `utilizationPct: 24.2` in `result.structuredContent`. This checks bandwidth. Your display and adapter must also support the requested mode.
+
+## Find a display profile
+
+Search the built-in catalog for a model before sending an EDID. This lookup is free and takes only a search term.
+
+```sh
+curl -q -fsS --max-time 15 'https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  --data '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"spatial_list_quirks","arguments":{"query":"xreal"}}}'
+```
+
+The catalog returns one match, `xreal-full-sbs`, with `recommendedLink` set to `usbc-4lane-hbr3`. Use that link in the bandwidth check above. A response with `count: 0` means the catalog found no matching profile.
+
+## Connect a client
+
+Connect an MCP client to `https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp` using Streamable HTTP. For Claude Code, run `claude mcp add --transport http spatial-mcp https://spatial-mcp-worker.raymond-deoliveira.workers.dev/mcp`.
+
+`spatial_link_budget` and `spatial_list_quirks` are free. EDID inspection and lenticular optics cost $0.005 per call. EDID patching costs $0.01 per call. If you already have a qualifying key, store it as the secret header `X-Polar-License-Key` in your MCP client. The [$49 Spatial bundle](https://buy.polar.sh/polar_cl_KTtCY3iQC4bzjqp93aC6LCog8UZqzZzuDgkAs3BvF74) includes keys for EdidSmith, xrctl, DepthPipe and GlassWeave. StereoWeave is sold separately. [Live tool prices](https://spatial-mcp-worker.raymond-deoliveira.workers.dev/.well-known/mcp/server-card.json) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.raydeoliveira%2Fspatial-mcp-worker/versions/latest)
 
 From your project directory, run `npx skills add raydeoliveira/spatial-mcp-worker` to install the [agent reference](SKILL.md) for display timing and link budgets. To run a calculation, connect your MCP client to the hosted endpoint above.
 
